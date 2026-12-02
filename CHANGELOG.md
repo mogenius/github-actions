@@ -5,6 +5,14 @@
 
 * sec delimiter ([cab0250](https://github.com/mogenius/github-actions/commit/cab025083b7307a7adcd9cf0e8988a0f0b96ff4e))
 
+## [1.17.2](https://github.com/mogenius/github-actions/compare/v1.17.1...v1.17.2) (2026-12-02)
+
+
+### Bug Fixes
+
+* **deps:** update actions/setup-node action to v7.2.0 ([87a14db](https://github.com/mogenius/github-actions/commit/87a14db2483e9411af5b98d3214ac968e81f5781))
+* pass NuGet API key into nuget publish workflow as a secret ([fc49d8b](https://github.com/mogenius/github-actions/commit/fc49d8b5598b7a2002c4e14792beb3987b166cbd))
+
 ## [1.17.1](https://github.com/mogenius/github-actions/compare/v1.17.0...v1.17.1) (2026-11-27)
 
 
