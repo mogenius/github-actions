@@ -1,18 +1,14 @@
 name: NuGet Publish
 
-# Publishes to nuget.org via Trusted Publishing (OIDC) only: no long-lived API key
-# is stored anywhere. The caller must grant `id-token: write` and a matching
-# Trusted Publishing policy must exist on nuget.org.
+# Publishes to nuget.org. The API key is passed in by the caller. NuGet Trusted
+# Publishing does not work from inside a reusable workflow, so the caller should
+# run NuGet/login itself and hand over the resulting short-lived key.
 
 on:
   workflow_call:
     inputs:
       version:
         description: 'Package version passed as -p:PackageVersion'
-        required: true
-        type: string
-      nuget_user:
-        description: 'nuget.org profile name that owns the Trusted Publishing policy'
         required: true
         type: string
       path:
@@ -55,6 +51,10 @@ on:
         required: false
         default: 'self-hosted'
         type: string
+    secrets:
+      nuget_api_key:
+        description: 'nuget.org API key (e.g. the short-lived key from NuGet/login in the caller)'
+        required: true
 
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
@@ -65,12 +65,8 @@ jobs:
   nuget-publish:
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 20
-    # id-token: write is needed for the nuget.org OIDC login. A reusable workflow
-    # cannot exceed the caller's permissions, so if the calling job does not grant
-    # it, GitHub rejects the run before it starts.
     permissions:
       contents: read
-      id-token: write
     defaults:
       run:
         working-directory: ${{ inputs.path }}
@@ -104,19 +100,12 @@ jobs:
             exit 1
           fi
 
-      # Requested right before the push: the key is only valid for one hour.
-      - name: NuGet login
-        id: nuget-login
-        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
-        with:
-          user: ${{ inputs.nuget_user }}
-
       # dotnet nuget push picks up the matching .snupkg next to each .nupkg on its
       # own, so only the .nupkg files are passed.
       - name: Push
         env:
           SKIP_DUPLICATE: ${{ inputs.skip_duplicate }}
-          API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
+          API_KEY: ${{ secrets.nuget_api_key }}
           OUT_DIR: ${{ runner.temp }}/nupkgs
         run: |
           ARGS=(--source https://api.nuget.org/v3/index.json --api-key "${API_KEY}")
@@ -135,7 +124,7 @@ jobs:
           echo "| Key | Value |" >> $GITHUB_STEP_SUMMARY
           echo "|-----|-------|" >> $GITHUB_STEP_SUMMARY
           echo "| Version | ${VERSION} |" >> $GITHUB_STEP_SUMMARY
-          echo "| Source | nuget.org (Trusted Publishing) |" >> $GITHUB_STEP_SUMMARY
+          echo "| Source | nuget.org |" >> $GITHUB_STEP_SUMMARY
           for pkg in "${OUT_DIR}"/*.nupkg; do
             echo "| Package | $(basename "${pkg}") |" >> $GITHUB_STEP_SUMMARY
           done

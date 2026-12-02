@@ -545,19 +545,15 @@ test:
 
 ### `dotnet-nuget-publish.yml` — NuGet Publish
 
-Packs a .NET project with `dotnet pack` and pushes the resulting packages (plus `.snupkg` symbol packages) to nuget.org using [Trusted Publishing](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing). No API key is stored: a short-lived key is exchanged for the job's GitHub OIDC token right before the push.
+Packs a .NET project with `dotnet pack` and pushes the resulting packages (plus `.snupkg` symbol packages) to nuget.org using an API key passed in by the caller.
 
-#### Requirements
-
-- A Trusted Publishing policy on nuget.org (profile → Trusted Publishing) for the calling repository and workflow file.
-- The calling job must grant `id-token: write`. A reusable workflow cannot raise its own permissions, so it has to come from the caller.
+[Trusted Publishing](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing) does not work from inside a reusable workflow, so this workflow does not log in itself. If you use Trusted Publishing, run `NuGet/login` in the calling workflow and pass the resulting short-lived key as `nuget_api_key`.
 
 #### Inputs
 
 | Name | Required | Default | Description |
 |------|----------|---------|-------------|
 | `version` | yes | — | Package version passed as `-p:PackageVersion` |
-| `nuget_user` | yes | — | nuget.org profile name that owns the Trusted Publishing policy |
 | `path` | no | `'.'` | Working directory |
 | `project` | no | `''` | Solution or project file relative to `path` (omit to let `dotnet` pick the one in `path`) |
 | `dotnet_version` | no | `'10.0.x'` | .NET SDK version to use |
@@ -567,6 +563,12 @@ Packs a .NET project with `dotnet pack` and pushes the resulting packages (plus 
 | `args` | no | `''` | Extra arguments passed to `dotnet pack` |
 | `runner` | no | `'self-hosted'` | Runner label |
 
+#### Secrets
+
+| Name | Required | Description |
+|------|----------|-------------|
+| `nuget_api_key` | yes | nuget.org API key used for `dotnet nuget push` |
+
 #### Example
 
 ```yaml
@@ -575,10 +577,10 @@ publish:
   if: needs.prepare.outputs.is_release == 'true'
   permissions:
     contents: read
-    id-token: write
   uses: mogenius/github-actions/.github/workflows/dotnet-nuget-publish.yml@<sha> # main
   with:
     project: src/MyLibrary/MyLibrary.csproj
     version: ${{ needs.prepare.outputs.semver }}
-    nuget_user: mogenius
+  secrets:
+    nuget_api_key: ${{ secrets.NUGET_API_KEY }}
 ```
