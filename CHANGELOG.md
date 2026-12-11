@@ -5,6 +5,15 @@
 
 * sec delimiter ([cab0250](https://github.com/mogenius/github-actions/commit/cab025083b7307a7adcd9cf0e8988a0f0b96ff4e))
 
+## [1.17.3](https://github.com/mogenius/github-actions/compare/v1.17.2...v1.17.3) (2026-12-11)
+
+
+### Bug Fixes
+
+* **deps:** update googleapis/release-please-action action to v5.0.1 ([#99](https://github.com/mogenius/github-actions/issues/99)) ([45123de](https://github.com/mogenius/github-actions/commit/45123de980d903d12e1210cf2b71ff8ff0ec37c2))
+* **deps:** update googleapis/release-please-action action to v5.0.2 ([#103](https://github.com/mogenius/github-actions/issues/103)) ([5d81da3](https://github.com/mogenius/github-actions/commit/5d81da38f701da8a683a9be615562cf11e474840))
+* retry cosign signing on transient Rekor failures ([680c901](https://github.com/mogenius/github-actions/commit/680c901a5e31e165115ee6d3490e00c2140f9e87))
+
 ## [1.17.2](https://github.com/mogenius/github-actions/compare/v1.17.1...v1.17.2) (2026-12-02)
 
 
