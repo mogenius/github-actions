@@ -394,9 +394,37 @@ jobs:
           VERSION: ${{ inputs.version }}
           PUSH_LATEST: ${{ steps.latest.outputs.push_latest }}
         run: |
+          # No pipefail: `grep -m1` may close the pipe early on the digest
+          # lookups; an empty digest is checked explicitly below.
+          set -eu
+
+          # The public Rekor log is occasionally degraded; cosign alone gives up
+          # after 2 quick attempts. Retry with backoff so a short outage does not
+          # fail an otherwise pushed build. Re-signing is safe (it only adds
+          # another signature to the same digest).
+          sign_with_retry() {
+            local ref="$1" attempt=1 max_attempts=5 delay=15
+            until cosign sign --yes --recursive "${ref}"; do
+              if [ "${attempt}" -ge "${max_attempts}" ]; then
+                echo "::error::cosign sign failed for ${ref} after ${attempt} attempts"
+                return 1
+              fi
+              echo "::warning::cosign sign failed for ${ref} (attempt ${attempt}/${max_attempts}), retrying in ${delay}s"
+              sleep "${delay}"
+              attempt=$((attempt + 1))
+              delay=$((delay * 2))
+            done
+          }
+
           DIGEST=$(docker buildx imagetools inspect "${IMAGE}:${VERSION}" | grep -m1 "^Digest:" | awk '{print $2}')
-          cosign sign --yes --recursive "${IMAGE}@${DIGEST}"
+          [ -n "${DIGEST}" ] || { echo "::error::could not resolve digest for ${IMAGE}:${VERSION}"; exit 1; }
+          sign_with_retry "${IMAGE}@${DIGEST}"
           if [ "${PUSH_LATEST}" == "true" ]; then
             DIGEST_LATEST=$(docker buildx imagetools inspect "${IMAGE}:latest" | grep -m1 "^Digest:" | awk '{print $2}')
-            cosign sign --yes --recursive "${IMAGE}@${DIGEST_LATEST}"
+            [ -n "${DIGEST_LATEST}" ] || { echo "::error::could not resolve digest for ${IMAGE}:latest"; exit 1; }
+            # :latest is built from the same arch images, so it is usually the
+            # already signed index; re-signing would only double the Rekor writes.
+            if [ "${DIGEST_LATEST}" != "${DIGEST}" ]; then
+              sign_with_retry "${IMAGE}@${DIGEST_LATEST}"
+            fi
           fi
