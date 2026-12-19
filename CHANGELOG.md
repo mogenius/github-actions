@@ -5,6 +5,14 @@
 
 * sec delimiter ([cab0250](https://github.com/mogenius/github-actions/commit/cab025083b7307a7adcd9cf0e8988a0f0b96ff4e))
 
+## [1.17.4](https://github.com/mogenius/github-actions/compare/v1.17.3...v1.17.4) (2026-12-19)
+
+
+### Bug Fixes
+
+* **deps:** update googleapis/release-please-action action to v5.0.3 ([0285771](https://github.com/mogenius/github-actions/commit/0285771456ac0a5e818f4561d6a15320f22b732f))
+* **deps:** update googleapis/release-please-action action to v5.0.4 ([#109](https://github.com/mogenius/github-actions/issues/109)) ([5e0b892](https://github.com/mogenius/github-actions/commit/5e0b8929eb5d68b2e8a392292d4afdc204881ba5))
+
 ## [1.17.3](https://github.com/mogenius/github-actions/compare/v1.17.2...v1.17.3) (2026-12-11)
 
 
